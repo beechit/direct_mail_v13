@@ -51,7 +51,7 @@ final class MainControllerTest extends UnitTestCase
             ->willReturn('pages.perms_everybody & 1 = 1');
         $GLOBALS['BE_USER'] = $beUser;
 
-        $subject = $this->createSubject(pageId: 77, readPageAccessCallback: static fn(): false => false);
+        $subject = $this->createSubject(pageId: 10, readPageAccessCallback: static fn(): false => false);
         $subject->callInitPageAccess();
 
         self::assertFalse($subject->getAccess());
@@ -69,8 +69,8 @@ final class MainControllerTest extends UnitTestCase
             ->willReturn('1=1');
         $GLOBALS['BE_USER'] = $beUser;
 
-        $pageRecord = ['uid' => 77, 'title' => '1 Aktuell', 'doktype' => 254, 'module' => 'dmail'];
-        $subject = $this->createSubject(pageId: 77, readPageAccessCallback: static fn(): array => $pageRecord);
+        $pageRecord = ['uid' => 10, 'title' => 'Newsletter Folder', 'doktype' => 254, 'module' => 'dmail'];
+        $subject = $this->createSubject(pageId: 10, readPageAccessCallback: static fn(): array => $pageRecord);
         $subject->callInitPageAccess();
 
         self::assertTrue($subject->getAccess());
@@ -84,10 +84,10 @@ final class MainControllerTest extends UnitTestCase
         $subjectZeroId = $this->createSubject(pageId: 0, access: false);
         self::assertTrue($subjectZeroId->callHasModuleAccess());
 
-        $subjectAllowedPage = $this->createSubject(pageId: 77, access: true);
+        $subjectAllowedPage = $this->createSubject(pageId: 10, access: true);
         self::assertTrue($subjectAllowedPage->callHasModuleAccess());
 
-        $subjectDeniedPage = $this->createSubject(pageId: 77, access: false);
+        $subjectDeniedPage = $this->createSubject(pageId: 10, access: false);
         self::assertFalse($subjectDeniedPage->callHasModuleAccess());
     }
 
@@ -98,13 +98,13 @@ final class MainControllerTest extends UnitTestCase
         $beUser->expects(self::once())
             ->method('getPagePermsClause')
             ->with(Permission::PAGE_SHOW)
-            ->willReturn('pages.perms_groupid = 3');
+            ->willReturn('pages.perms_groupid = 1');
         $GLOBALS['BE_USER'] = $beUser;
 
         $pagesRepository = $this->createStub(PagesRepository::class);
         $pagesRepository->method('getDMPages')->willReturn([
-            ['uid' => 77, 'title' => '1 Aktuell'],
-            ['uid' => 91, 'title' => 'Newsletter NL'],
+            ['uid' => 10, 'title' => 'Newsletter Folder'],
+            ['uid' => 20, 'title' => 'Restricted Folder'],
         ]);
         GeneralUtility::addInstance(PagesRepository::class, $pagesRepository);
 
@@ -113,7 +113,7 @@ final class MainControllerTest extends UnitTestCase
             pageId: 0,
             readPageAccessCallback: static function (int $pageId, string $permsClause) use (&$seenCalls): array|false {
                 $seenCalls[] = [$pageId, $permsClause];
-                return $pageId === 77 ? ['uid' => 77, 'title' => '1 Aktuell'] : false;
+                return $pageId === 10 ? ['uid' => 10, 'title' => 'Newsletter Folder'] : false;
             }
         );
 
@@ -121,15 +121,15 @@ final class MainControllerTest extends UnitTestCase
 
         self::assertSame(
             [
-                [77, 'pages.perms_groupid = 3'],
-                [91, 'pages.perms_groupid = 3'],
+                [10, 'pages.perms_groupid = 1'],
+                [20, 'pages.perms_groupid = 1'],
             ],
             $seenCalls
         );
         self::assertCount(1, $links);
-        self::assertSame(77, $links[0]['id']);
-        self::assertSame('1 Aktuell', $links[0]['title']);
-        self::assertSame('https://example.test/module/directmail?id=77', (string)$links[0]['url']);
+        self::assertSame(10, $links[0]['id']);
+        self::assertSame('Newsletter Folder', $links[0]['title']);
+        self::assertSame('https://example.test/module/directmail?id=10', (string)$links[0]['url']);
     }
 
     /**
