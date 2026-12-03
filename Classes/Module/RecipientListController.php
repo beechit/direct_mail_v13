@@ -86,10 +86,7 @@ final class RecipientListController extends MainController
         $parsedBody = $request->getParsedBody();
 
         $this->id = (int)($parsedBody['id'] ?? $this->queryParams['id'] ?? 0);
-        $permsClause = $this->getBackendUser()->getPagePermsClause(Permission::PAGE_SHOW);
-        $pageAccess = BackendUtility::readPageAccess($this->id, $permsClause);
-        $this->pageinfo = is_array($pageAccess) ? $pageAccess : [];
-        $this->access = is_array($this->pageinfo) ? true : false;
+        $this->initPageAccess();
 
         $normalizedParams = $request->getAttribute('normalizedParams');
         $this->requestUri = $normalizedParams->getRequestUri();
@@ -113,7 +110,7 @@ final class RecipientListController extends MainController
 
     public function indexAction(ModuleTemplate $view): ResponseInterface
     {
-        if (($this->id && $this->access) || ($this->isAdmin() && !$this->id)) {
+        if ($this->hasModuleAccess()) {
 
             $module = $this->getModulName();
 
