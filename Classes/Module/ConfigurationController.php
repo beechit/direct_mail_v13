@@ -52,10 +52,7 @@ final class ConfigurationController extends MainController
         $parsedBody = $request->getParsedBody();
 
         $this->id = (int)($parsedBody['id'] ?? $queryParams['id'] ?? 0);
-        $permsClause = $this->getBackendUser()->getPagePermsClause(Permission::PAGE_SHOW);
-        $pageAccess = BackendUtility::readPageAccess($this->id, $permsClause);
-        $this->pageinfo = is_array($pageAccess) ? $pageAccess : [];
-        $this->access = is_array($this->pageinfo) ? true : false;
+        $this->initPageAccess();
 
         $normalizedParams = $request->getAttribute('normalizedParams');
         $this->pageTS = $parsedBody['pageTS'] ?? $queryParams['pageTS'] ?? [];
@@ -77,7 +74,7 @@ final class ConfigurationController extends MainController
     {
         // Load JavaScript via PageRenderer
         $this->pageRenderer->loadJavaScriptModule('@directmailteam/diractmail/Configuration.js');
-        if (($this->id && $this->access) || ($this->isAdmin() && !$this->id)) {
+        if ($this->hasModuleAccess()) {
 
             $module = $this->getModulName();
 
@@ -140,14 +137,10 @@ final class ConfigurationController extends MainController
     public function updateConfigAction(ServerRequestInterface $request): ?ResponseInterface
     {
         $this->id = (int)($request->getParsedBody()['uid'] ?? 0);
-        $permsClause = $this->getBackendUser()->getPagePermsClause(Permission::PAGE_SHOW);
-        $pageAccess = BackendUtility::readPageAccess($this->id, $permsClause);
-        $this->pageinfo = is_array($pageAccess) ? $pageAccess : [];
-        $this->access = is_array($this->pageinfo);
+        $this->initPageAccess();
 
-
-        if (($this->id && $this->access) || ($this->isAdmin() && !$this->id)) {
-            if ($this->getBackendUser()->doesUserHaveAccess(BackendUtility::getRecord('pages', $this->id), 2)) {
+        if ($this->id && $this->access) {
+            if ($this->getBackendUser()->doesUserHaveAccess(BackendUtility::getRecord('pages', $this->id), Permission::PAGE_EDIT)) {
                 $this->languageService = $this->getLanguageService();
                 $this->pageTS = $request->getParsedBody()['pageTS'] ?? [];
 
@@ -207,7 +200,7 @@ final class ConfigurationController extends MainController
      */
     protected function updatePageTS(): void
     {
-        if ($this->getBackendUser()->doesUserHaveAccess(BackendUtility::getRecord('pages', $this->id), 2)) {
+        if ($this->id > 0 && $this->getBackendUser()->doesUserHaveAccess(BackendUtility::getRecord('pages', $this->id), Permission::PAGE_EDIT)) {
             if (is_array($this->pageTS) && count($this->pageTS)) {
                 $notificationQueue = $this->getFlashMessageQueue(FlashMessageQueue::NOTIFICATION_QUEUE);
                 $done = false;
