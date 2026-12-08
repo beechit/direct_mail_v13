@@ -628,8 +628,8 @@ final class DmailController extends MainController
                     $createLangParam = ($languageUid ? '&createMailFrom_LANG=' . $languageUid : '');
                     $langIconOverlay = (count($languages) > 1 ? $lang['flagIcon'] : null);
                     $langTitle = (count($languages) > 1 ? ' - ' . $lang['title'] : '');
-                    $plainParams = $this->implodedParams['plainParams'] ?? '' . $langParam;
-                    $htmlParams = $this->implodedParams['HTMLParams'] ?? '' . $langParam;
+                    $plainParams = ($this->implodedParams['plainParams'] ?? '') . $langParam;
+                    $htmlParams = ($this->implodedParams['HTMLParams'] ?? '') . $langParam;
                     $htmlIcon = $this->iconFactory->getIcon('directmail-dmail-preview-html', IconSize::SMALL, $langIconOverlay);
                     $plainIcon = $this->iconFactory->getIcon('directmail-dmail-preview-text', IconSize::SMALL, $langIconOverlay);
                     $createIcon = $this->iconFactory->getIcon('directmail-dmail-new', IconSize::SMALL, $langIconOverlay);
@@ -1895,8 +1895,8 @@ final class DmailController extends MainController
 
         if ($newRecord['sys_language_uid'] > 0) {
             $langParam = $this->getLanguageParam($newRecord['sys_language_uid'], $parameters);
-            $parameters['plainParams'] .= $langParam;
-            $parameters['HTMLParams'] .= $langParam;
+            $parameters['plainParams'] = ($parameters['plainParams'] ?? '') . $langParam;
+            $parameters['HTMLParams'] = ($parameters['HTMLParams'] ?? '') . $langParam;
         }
 
         // If params set, set default values:
@@ -1912,21 +1912,21 @@ final class DmailController extends MainController
 
         $pageRecord = BackendUtility::getRecord('pages', $pageUid);
         // Fetch page title from translated page
-        if ($newRecord['sys_language_uid'] > 0) {
+        if (is_array($pageRecord) && $newRecord['sys_language_uid'] > 0) {
             $pageRecordOverlay = GeneralUtility::makeInstance(PagesRepository::class)->selectTitleTranslatedPage($pageUid, (int)$newRecord['sys_language_uid']);
             if ($pageRecordOverlay !== false && $pageRecordOverlay !== '') {
                 $pageRecord['title'] = $pageRecordOverlay;
             }
         }
 
-        if ($pageRecord['doktype']) {
+        if (is_array($pageRecord) && !empty($pageRecord['doktype'])) {
             $newRecord['subject'] = $pageRecord['title'];
             $newRecord['page']    = $pageRecord['uid'];
             $newRecord['charset'] = $this->getCharacterSet();
         }
 
         // save to database
-        if ($newRecord['page'] && $newRecord['sendOptions']) {
+        if (!empty($newRecord['page']) && !empty($newRecord['sendOptions'])) {
             $tcemainData = [
                 'sys_dmail' => [
                     'NEW' => $newRecord,
@@ -1937,7 +1937,7 @@ final class DmailController extends MainController
             $dataHandler = $this->getDataHandler();
             $dataHandler->start($tcemainData, []);
             $dataHandler->process_datamap();
-            $result = $dataHandler->substNEWwithIDs['NEW'];
+            $result = $dataHandler->substNEWwithIDs['NEW'] ?? false;
         } elseif (!$newRecord['sendOptions']) {
             $result = false;
         }
